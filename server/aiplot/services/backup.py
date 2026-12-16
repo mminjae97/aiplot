@@ -183,7 +183,7 @@ def import_backup(conn: sqlite3.Connection, images_dir: Path, tmp_dir: Path, pat
                     shutil.copyfileobj(stored, out)
             except KeyError as exc:
                 raise BackupInvalidError(f"no {DATABASE}") from exc
-            # Opened only once it is a database: a failed open would hold the file on Windows.
+            # A cheap refusal of what is plainly no database, before opening it.
             with database.open("rb") as head:
                 if head.read(len(SQLITE_HEADER)) != SQLITE_HEADER:
                     raise BackupInvalidError(f"{DATABASE} is not a database")

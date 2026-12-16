@@ -922,7 +922,6 @@ export const strings = {
     saveTitle: '백업 저장하기',
     pickTitle: '가져올 백업 파일 고르기',
     importButton: '백업 파일에서 가져오기',
-    importing: '백업을 가져오는 중이에요.',
     importInvalid: 'Aiplot 백업 파일이 아니거나 손상된 파일이에요.',
     importTooNew: '더 새로운 Aiplot에서 만든 백업이에요. 앱을 업데이트한 뒤 가져와 주세요.',
     importFailed: '백업을 가져오지 못했어요. 다시 시도해 주세요.',
