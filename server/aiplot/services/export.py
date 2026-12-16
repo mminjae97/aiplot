@@ -2,8 +2,10 @@
 or as txt / docx files at a path the user chose. One layout for all: every paragraph its own
 line, a blank line between paragraphs; a merged file puts each chapter under its title."""
 
+import contextlib
 import os
 import re
+import secrets
 import sqlite3
 import zipfile
 from dataclasses import dataclass
@@ -206,7 +208,9 @@ def write_files(files: list[tuple[Path, bytes]]) -> None:
     """All or none: every file first as a temporary one beside it, then each moved in place.
     On a failure the temporary files go and so do the files already moved in, which are new
     (a folder's files never replace one; a merged export is a single file)."""
-    parts = [(path.with_name(f"{path.name}.part"), path) for path, _ in files]
+    # A name of its own: never a file the user already has.
+    token = secrets.token_hex(4)
+    parts = [(path.with_name(f"{path.name}.{token}.part"), path) for path, _ in files]
     moved: list[Path] = []
     current = files[0][0] if files else None
     try:
@@ -218,10 +222,9 @@ def write_files(files: list[tuple[Path, bytes]]) -> None:
             os.replace(part, path)
             moved.append(path)
     except OSError as exc:
-        for part, _ in parts:
-            part.unlink(missing_ok=True)
-        for path in moved:
-            path.unlink(missing_ok=True)
+        for leftover in [part for part, _ in parts] + moved:
+            with contextlib.suppress(OSError):
+                leftover.unlink(missing_ok=True)
         raise WriteFailedError(f"{current}: {exc.strerror or exc}") from exc
 
 

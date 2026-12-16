@@ -111,11 +111,8 @@ export function ExportDialog({ work, onClose }: Props) {
   // button once it can be pressed, if the focus has not moved on meanwhile.
   useModalKeys(box, close, box)
   const canRun = selected.length > 0 && !run.isPending
-  const primed = useRef(false)
   useEffect(() => {
-    if (primed.current || !canRun || done) return
-    primed.current = true
-    if (document.activeElement === box.current) primary.current?.focus()
+    if (canRun && !done && document.activeElement === box.current) primary.current?.focus()
   }, [canRun, done])
   // The buttons change with the step: the focus goes to the new one (else the box).
   useEffect(() => {

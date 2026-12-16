@@ -201,11 +201,14 @@ def test_a_file_the_os_refuses_leaves_nothing_half_written(
 
     monkeypatch.setattr(os, "replace", refuse)
     target = tmp_path / "책.txt"
+    target.write_text("내 파일")
     body = {"chapters": [two[0]["id"]], "format": "txt", "layout": "merged", "path": str(target)}
     response = post(client, body)
     assert error(response) == (500, "EXPORT_WRITE_FAILED")
     assert "Permission denied" in response.json()["message"]
-    assert list(tmp_path.iterdir()) == [tmp_path / "data"]
+    # The file chosen keeps what it held; no temporary file is left.
+    assert target.read_text() == "내 파일"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["data", "책.txt"]
 
 
 def test_files_per_chapter_are_all_written_or_none(
