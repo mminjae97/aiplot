@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BackupManifest",
+  "description": "manifest.json inside a .aiplot backup (§11): what made it and which data version its database is at.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "format_version",
+    "app_version",
+    "data_version",
+    "work_id",
+    "title",
+    "created_at"
+  ],
+  "properties": {
+    "format": { "const": "aiplot-backup" },
+    "format_version": {
+      "description": "The zip's layout: manifest.json, data/work.db, images/{path} per cover.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "app_version": { "type": "string" },
+    "data_version": {
+      "description": "PRAGMA user_version of data/work.db: the migrations it has.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "work_id": { "$ref": "../common/work-id.json" },
+    "title": { "type": "string" },
+    "created_at": { "description": "ISO 8601 UTC.", "type": "string" }
+  }
+}

@@ -3,7 +3,7 @@ import { strings } from '../strings'
 import type { MenuPoint } from './BookItem'
 
 /** Menu items that open a dialog for the book. */
-export type BookAction = 'decorate' | 'rename' | 'delete'
+export type BookAction = 'decorate' | 'rename' | 'backup' | 'delete'
 
 type Props = {
   title: string
@@ -16,8 +16,7 @@ type Props = {
 // Keeps the menu this far inside the window edges.
 const EDGE = 8
 
-/** Right-click menu of a shelf book (§12 S0). Backup arrives in step 9; until then it shows
- * as not ready. */
+/** Right-click menu of a shelf book (§12 S0). */
 export function BookMenu({ title, at, onAction, onClose }: Props) {
   const menu = useRef<HTMLDivElement>(null)
   const [place, setPlace] = useState(at)
@@ -97,10 +96,7 @@ export function BookMenu({ title, at, onAction, onClose }: Props) {
     >
       {item('decorate', strings.bookMenu.decorate)}
       {item('rename', strings.bookMenu.rename)}
-      <button type="button" role="menuitem" tabIndex={-1} aria-disabled="true">
-        {strings.bookMenu.backup}
-        <span className="book-menu-later">{strings.bookMenu.later}</span>
-      </button>
+      {item('backup', strings.bookMenu.backup)}
       {item('delete', strings.bookMenu.delete)}
     </div>
   )

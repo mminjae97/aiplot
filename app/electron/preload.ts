@@ -25,6 +25,9 @@ const bridge: AiplotBridge = {
     pickFolder: () => ipcRenderer.invoke('dialog:pick-folder') as Promise<string | null>,
     exportTarget: (request: ExportTargetRequest) =>
       ipcRenderer.invoke('dialog:export-target', request) as Promise<string | null>,
+    backupTarget: (name: string) =>
+      ipcRenderer.invoke('dialog:backup-target', name) as Promise<string | null>,
+    pickBackup: () => ipcRenderer.invoke('dialog:pick-backup') as Promise<string | null>,
   },
   clipboard: {
     writeText: (text: string) => ipcRenderer.invoke('clipboard:write-text', text) as Promise<void>,

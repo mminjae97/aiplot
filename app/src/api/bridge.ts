@@ -23,12 +23,15 @@ export interface AiplotBridge {
     minimize(): Promise<void>
     close(): Promise<void>
   }
-  /** OS dialogs: files the user already has (S0-1), and where an export goes (§11); null when
-   * cancelled. */
+  /** OS dialogs: files the user already has (S0-1), where an export or a backup goes, and
+   * which backup to take in (§11); null when cancelled. */
   dialog: {
     pickModel(): Promise<string | null>
     pickFolder(): Promise<string | null>
     exportTarget(request: ExportTargetRequest): Promise<string | null>
+    /** name: the file's suggested name, without .aiplot. */
+    backupTarget(name: string): Promise<string | null>
+    pickBackup(): Promise<string | null>
   }
   /** The system clipboard (플랫폼 복사, §11). */
   clipboard: {

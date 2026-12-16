@@ -47,8 +47,6 @@ export const strings = {
     rename: '제목 바꾸기',
     backup: '백업 생성',
     delete: '삭제',
-    // Backup arrives in step 9 (§20).
-    later: '준비 중',
   },
   rename: {
     title: '제목 바꾸기',
@@ -909,6 +907,25 @@ export const strings = {
     loadFailed: '세계관을 불러오지 못했어요.',
     page: (n: number) => `${String(n)}쪽`,
   },
+  backup: {
+    title: '백업 생성',
+    what: '이 작품의 카드, 원문, 연출, 원고와 표지 그림을 .aiplot 파일 하나에 담아요. 모델 파일은 들어가지 않아요.',
+    where: '저장할 곳은 직접 골라요. Aiplot은 백업을 저절로 만들지 않아요.',
+    save: '저장할 곳 고르기',
+    close: '닫기',
+    done: '백업을 만들었어요',
+    size: (size: string) => `크기 ${size}`,
+    pathInvalid: '그 위치에는 저장할 수 없어요. 다른 곳을 골라 주세요.',
+    writeFailed:
+      '백업 파일을 저장하지 못했어요. 다른 프로그램에서 열려 있다면 닫고 다시 시도해 주세요.',
+    failed: '백업을 만들지 못했어요. 다시 시도해 주세요.',
+    saveTitle: '백업 저장하기',
+    pickTitle: '가져올 백업 파일 고르기',
+    importButton: '백업 파일에서 가져오기',
+    importInvalid: 'Aiplot 백업 파일이 아니거나 손상된 파일이에요.',
+    importTooNew: '더 새로운 Aiplot에서 만든 백업이에요. 앱을 업데이트한 뒤 가져와 주세요.',
+    importFailed: '백업을 가져오지 못했어요. 다시 시도해 주세요.',
+  },
   exportDialog: {
     title: '원고 내보내기',
     chapters: '내보낼 화',
@@ -953,6 +970,7 @@ export const strings = {
     reopen: '다시 열기',
     reopenOf: (stage: string) => `${stage} 단계 다시 열기`,
     export: '원고 내보내기',
+    backup: '백업 생성',
     loadFailed: '작품을 불러오지 못했어요.',
     groups: [
       { stage: 1, items: ['세계관', '캐릭터', '지역', '스토리'] },

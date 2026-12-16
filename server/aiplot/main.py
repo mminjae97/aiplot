@@ -15,6 +15,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from aiplot.api import (
+    backups,
     cards,
     chapters,
     drafts,
@@ -123,6 +124,7 @@ def create_app(
     api.include_router(plans.router)
     api.include_router(chapters.router)
     api.include_router(export.router)
+    api.include_router(backups.router)
     app.include_router(api)
     return app
 

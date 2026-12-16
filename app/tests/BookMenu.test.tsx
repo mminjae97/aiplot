@@ -151,7 +151,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-test('right-click opens the book menu; backup says not ready and Escape closes', async () => {
+test('right-click opens the book menu; arrows move and Escape closes', async () => {
   serve([book('w_a', '안개의 항구')])
   renderApp()
   const cover = await screen.findByRole('button', { name: '안개의 항구' })
@@ -162,10 +162,9 @@ test('right-click opens the book menu; backup says not ready and Escape closes',
   expect(items.map((i) => i.textContent)).toEqual([
     strings.bookMenu.decorate,
     strings.bookMenu.rename,
-    `${strings.bookMenu.backup}${strings.bookMenu.later}`,
+    strings.bookMenu.backup,
     strings.bookMenu.delete,
   ])
-  expect(items.map((i) => i.getAttribute('aria-disabled'))).toEqual([null, null, 'true', null])
   expect(document.activeElement).toBe(items[0])
   fireEvent.keyDown(menu, { key: 'ArrowDown' })
   expect(document.activeElement).toBe(items[1])
@@ -483,5 +482,18 @@ test('cancelling delete keeps the book', async () => {
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(screen.queryByRole('alertdialog')).toBeNull()
   expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: '안개의 항구' }))
+})
+
+test('백업 생성 in the menu opens the backup dialog for that book', async () => {
+  serve([book('w_a', '안개의 항구')])
+  renderApp()
+  await screen.findByRole('button', { name: '안개의 항구' })
+  await choose('안개의 항구', strings.bookMenu.backup)
+  const dialog = screen.getByRole('dialog', { name: strings.backup.title })
+  fireEvent.keyDown(dialog, { key: 'Escape' })
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
   expect(document.activeElement).toBe(screen.getByRole('button', { name: '안개의 항구' }))
 })

@@ -17,6 +17,7 @@ import type {
   CardRelations,
   RegionLinks,
   Completeness,
+  BackupResult,
   Cover,
   ExportRequest,
   ExportResult,
@@ -177,6 +178,15 @@ export const api = {
     ),
   /** The work's chapters in order, with their beats (no text); none before writing. */
   listChapters: (workId: string) => request<ChapterList>(`${work(workId)}/chapters`),
+  /** 백업 생성 (§11): the work in one .aiplot file at the path the user chose. */
+  createBackup: (workId: string, path: string) =>
+    request<BackupResult>(`${work(workId)}/backup`, {
+      method: 'POST',
+      body: JSON.stringify({ path }),
+    }),
+  /** 백업 파일에서 가져오기 (§11): the backup as a new work "{title} (가져옴)". */
+  importBackup: (path: string) =>
+    request<Work>('/backups/import', { method: 'POST', body: JSON.stringify({ path }) }),
   /** 원고 내보내기 (§11): chapters written to their end, as text to copy or as files. */
   exportChapters: (workId: string, body: ExportRequest) =>
     request<ExportResult>(`${work(workId)}/export`, {
