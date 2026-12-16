@@ -86,6 +86,16 @@ def cover_paths(conn: sqlite3.Connection, work_id: str) -> list[str]:
     ]
 
 
+def all_cover_paths(conn: sqlite3.Connection) -> list[str]:
+    """Every cover row's path, whatever work it names."""
+    return [row[0] for row in conn.execute("SELECT path FROM work_cover")]
+
+
+def foreign_key_violations(conn: sqlite3.Connection) -> int:
+    """Rows whose reference finds nothing in this database."""
+    return len(conn.execute("PRAGMA foreign_key_check").fetchall())
+
+
 def text_ids(conn: sqlite3.Connection) -> set[str]:
     """Every text id the database holds (work, cards, milestones, plans, chapters…)."""
     found: set[str] = set()

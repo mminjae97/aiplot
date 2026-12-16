@@ -5,6 +5,7 @@ work "{title} (가져옴)" under fresh ids, never over one; an older backup is m
 import contextlib
 import json
 import os
+import re
 import secrets
 import shutil
 import sqlite3
@@ -75,12 +76,22 @@ def image_entry(relative: str) -> str:
     return f"{IMAGES}/{relative}"
 
 
+# How covers.add names a cover file; nothing else is taken (no other folder, no backslash).
+COVER_PATH = re.compile(r"covers/[0-9A-Za-z_]+\.webp")
+
+
 def safe_relative(relative: str) -> PurePosixPath:
-    """A cover's path under the images dir, never out of it."""
-    path = PurePosixPath(relative)
-    if path.is_absolute() or ".." in path.parts or not path.parts or ":" in relative:
+    """A cover's path under the images dir, as the app makes them, never out of it."""
+    if not COVER_PATH.fullmatch(relative):
         raise BackupInvalidError(f"bad image path {relative!r}")
-    return path
+    return PurePosixPath(relative)
+
+
+def inside(images_dir: Path, relative: str) -> Path:
+    target = images_dir / safe_relative(relative)
+    if not target.resolve().is_relative_to(images_dir.resolve()):
+        raise BackupInvalidError(f"bad image path {relative!r}")
+    return target
 
 
 def create(
@@ -110,7 +121,7 @@ def create(
             package.writestr(MANIFEST, manifest.model_dump_json(indent=2))
             package.write(database, DATABASE)
             for relative in covers:
-                file = images_dir / safe_relative(relative)
+                file = inside(images_dir, relative)
                 if file.is_file():
                     # Already compressed (WebP): stored as is.
                     package.write(file, image_entry(relative), zipfile.ZIP_STORED)
@@ -178,7 +189,7 @@ def import_backup(conn: sqlite3.Connection, images_dir: Path, tmp_dir: Path, pat
             # Cover files under their new names (the path holds the cover id).
             for relative in covers:
                 entry = image_entry(relative)
-                target = images_dir / safe_relative(rewrite(relative, mapping))
+                target = inside(images_dir, rewrite(relative, mapping))
                 if target.exists():
                     raise BackupInvalidError(f"{target} is taken")
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -217,7 +228,14 @@ def prepare(database: Path) -> tuple[str, str, list[str]]:
             found = db.the_work(copy)
             if found is None:
                 raise BackupInvalidError("the backup does not hold exactly one work")
-            return found[0], found[1], db.cover_paths(copy, found[0])
+            # Every reference resolves inside the backup: no row may point at a work, card or
+            # plan of this library (it would join that work, or reach its files).
+            if db.foreign_key_violations(copy):
+                raise BackupInvalidError("the backup's rows point outside it")
+            covers = db.all_cover_paths(copy)
+            for relative in covers:
+                safe_relative(relative)
+            return found[0], found[1], covers
     except (sqlite3.DatabaseError, MigrationError) as exc:
         raise BackupInvalidError(f"the backup's data cannot be read: {exc}") from exc
 

@@ -290,3 +290,49 @@ def test_only_whole_ids_are_renamed() -> None:
     assert backup.rewrite("covers/cv_77.webp", mapping) == "covers/cv_88.webp"
     # Part of a longer word, or an id not in the backup: left as it is.
     assert backup.rewrite("xc_ab12 c_ab123 c_zz", mapping) == "xc_ab12 c_ab123 c_zz"
+
+
+def tampered(source: Path, target: Path, tmp_path: Path, sql: str) -> Path:
+    """The backup at source with sql run on its database, zipped again at target."""
+    work = tmp_path / "tampered"
+    with zipfile.ZipFile(source) as package:
+        package.extractall(work)
+    copy = connect(work / "data" / "work.db")
+    try:
+        copy.execute("PRAGMA foreign_keys = OFF")
+        copy.execute(sql)
+        copy.execute("PRAGMA journal_mode = DELETE")
+    finally:
+        copy.close()
+    with zipfile.ZipFile(target, "w") as package:
+        for file in work.rglob("*"):
+            if file.is_file():
+                package.write(file, file.relative_to(work).as_posix())
+    return target
+
+
+def test_a_backup_reaching_outside_itself_is_refused(
+    client: TestClient, conn: sqlite3.Connection, full: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    file = tmp_path / "책.aiplot"
+    assert make(client, file).status_code == 200
+    conn.execute(
+        "INSERT INTO work (id, title, updated_at) "
+        "VALUES ('w_other', '남의 책', '2026-11-04T00:00:00Z')"
+    )
+    before = counts(conn)
+    for at, sql in enumerate(
+        (
+            # A card slipped into another work of this library.
+            "UPDATE card SET work_id = 'w_other' WHERE id = 'c_teo'",
+            # A relation to a card the backup does not hold.
+            "UPDATE char_relation SET to_id = 'c_elsewhere' WHERE rowid = 1",
+            # A cover path out of the images dir (a backslash is a separator on Windows).
+            r"UPDATE work_cover SET path = 'covers\..\..\data\aiplot.db'",
+            r"UPDATE work_cover SET path = 'covers/../../x.webp'",
+        )
+    ):
+        bad = tampered(file, tmp_path / f"bad{at}.aiplot", tmp_path, sql)
+        assert error(take(client, bad)) == (422, "BACKUP_INVALID"), sql
+    assert counts(conn) == before
+    assert len(list((tmp_path / "images" / "covers").iterdir())) == 1
