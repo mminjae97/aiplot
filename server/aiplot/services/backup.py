@@ -108,6 +108,12 @@ def create(
     try:
         copy_database(conn, database)
         version, covers = db.keep_only(database, work_id)
+        # A cover whose file is gone (deleted outside the app) leaves the backup with its row,
+        # so the backup can always be taken in again.
+        missing = [r for r in covers if not inside(images_dir, r).is_file()]
+        if missing:
+            db.drop_covers(database, missing)
+            covers = [r for r in covers if r not in missing]
         manifest = BackupManifest(
             format=FORMAT,
             format_version=FORMAT_VERSION,
@@ -121,10 +127,10 @@ def create(
             package.writestr(MANIFEST, manifest.model_dump_json(indent=2))
             package.write(database, DATABASE)
             for relative in covers:
-                file = inside(images_dir, relative)
-                if file.is_file():
-                    # Already compressed (WebP): stored as is.
-                    package.write(file, image_entry(relative), zipfile.ZIP_STORED)
+                # Already compressed (WebP): stored as is.
+                package.write(
+                    inside(images_dir, relative), image_entry(relative), zipfile.ZIP_STORED
+                )
         os.replace(part, target)
     except OSError as exc:
         raise WriteFailedError(f"{target}: {exc.strerror or exc}") from exc
@@ -199,13 +205,19 @@ def import_backup(conn: sqlite3.Connection, images_dir: Path, tmp_dir: Path, pat
                         shutil.copyfileobj(stored, out)
                 except KeyError as exc:
                     raise BackupInvalidError(f"no {entry}") from exc
-        finish(database, mapping, new_work, imported_title(title), conn)
+        finish(database, mapping, new_work, imported_title(title))
         db.attach(conn, database)
         attached = True
-        with transaction(conn):
-            db.copy_in(conn)
-            # Recomputed here as after a migration (§14): the rules may have changed since.
-            cards.recompute(conn, db.card_ids(conn, new_work))
+        try:
+            with transaction(conn):
+                # Integer ids past this database's, read under the write lock: a job writing
+                # beats meanwhile cannot take them.
+                db.copy_in(conn)
+                # Recomputed here as after a migration (§14): the rules may have changed since.
+                cards.recompute(conn, db.card_ids(conn, new_work))
+        except sqlite3.IntegrityError as exc:
+            # Rows that migrate yet break a constraint: a damaged backup.
+            raise BackupInvalidError(f"the backup's rows do not fit: {exc}") from exc
         work = works.get(conn, new_work)
         assert work is not None
         return work
@@ -251,15 +263,9 @@ def rewrite(value: str, mapping: dict[str, str]) -> str:
     return db.ID_TOKEN.sub(lambda m: mapping.get(m.group(0), m.group(0)), value)
 
 
-def finish(
-    database: Path, mapping: dict[str, str], work_id: str, title: str, conn: sqlite3.Connection
-) -> None:
-    """Fresh text ids, integer ids past this database's, the imported title."""
-    offsets = {}
+def finish(database: Path, mapping: dict[str, str], work_id: str, title: str) -> None:
+    """Fresh text ids and the imported title (integer ids move as the rows are copied in)."""
     with contextlib.closing(connect(database)) as copy:
-        for table in db.integer_tables(copy):
-            offsets[table] = db.max_id(conn, table)
         db.rewrite_text(copy, lambda value: rewrite(value, mapping))
-        db.shift_integer_ids(copy, offsets)
         db.set_work(copy, work_id, title, now())
         db.settle(copy)

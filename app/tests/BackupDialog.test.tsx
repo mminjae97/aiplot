@@ -163,3 +163,36 @@ test('a backup from a newer Aiplot, or not a backup, says why', async () => {
   })
   expect(onCreated).not.toHaveBeenCalled()
 })
+
+test('typing a title while a backup is taken in never drops it', async () => {
+  const imported: Work = { ...WORK, id: 'w_2', title: `${WORK.title} (가져옴)` }
+  let answer: (value: Response) => void = () => undefined
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve
+        }),
+    ),
+  )
+  const onCreated = vi.fn()
+  wrap(<NewBookDialog onClose={onClose} onCreated={onCreated} />)
+  const dialog = screen.getByRole('dialog', { name: strings.newBook.title })
+  fireEvent.click(within(dialog).getByRole('button', { name: text.importButton }))
+  await waitFor(() => {
+    expect(
+      within(dialog).getByRole<HTMLButtonElement>('button', { name: text.importButton }).disabled,
+    ).toBe(true)
+  })
+  fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: '새 제목' } })
+  fireEvent.keyDown(dialog, { key: 'Escape' })
+  expect(onClose).not.toHaveBeenCalled()
+  expect(
+    within(dialog).getByRole<HTMLButtonElement>('button', { name: text.importButton }).disabled,
+  ).toBe(true)
+  answer(new Response(JSON.stringify(imported), { status: 201 }))
+  await waitFor(() => {
+    expect(onCreated).toHaveBeenCalledWith(imported)
+  })
+})

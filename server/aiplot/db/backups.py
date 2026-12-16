@@ -128,38 +128,15 @@ def rewrite_text(conn: sqlite3.Connection, rewrite: Callable[[str], str]) -> Non
         conn.execute("PRAGMA foreign_keys = ON")
 
 
-def integer_tables(conn: sqlite3.Connection) -> list[str]:
-    return [t.name for t in work_tables(conn) if t.id_type == "INTEGER"]
-
-
-def max_id(conn: sqlite3.Connection, table: str) -> int:
-    row = conn.execute(f'SELECT coalesce(max(id), 0) FROM "{table}"').fetchone()
-    return int(row[0])
-
-
-def shift_integer_ids(conn: sqlite3.Connection, offsets: dict[str, int]) -> None:
-    """Integer ids moved past the ones already taken, and every reference to them with them."""
-    conn.execute("PRAGMA foreign_keys = OFF")
+def drop_covers(path: Path, paths: list[str]) -> None:
+    """Cover rows taken out of a backup copy (the work's cover_id falls back to none)."""
+    conn = connect(path)
     try:
         with transaction(conn):
-            references = [
-                (table.name, ref["from"], ref["table"])
-                for table in work_tables(conn)
-                for ref in conn.execute(f'PRAGMA foreign_key_list("{table.name}")').fetchall()
-                if ref["table"] in offsets and ref["to"] == "id"
-            ]
-            for table, offset in offsets.items():
-                # Through the negatives, so no id meets one not moved yet.
-                conn.execute(f'UPDATE "{table}" SET id = -id')
-                conn.execute(f'UPDATE "{table}" SET id = -id + ?', (offset,))
-            for table, column, target in references:
-                conn.execute(
-                    f'UPDATE "{table}" SET "{column}" = "{column}" + ? '
-                    f'WHERE "{column}" IS NOT NULL',
-                    (offsets[target],),
-                )
+            conn.executemany("DELETE FROM work_cover WHERE path = ?", [(p,) for p in paths])
+        conn.execute("PRAGMA journal_mode = DELETE")
     finally:
-        conn.execute("PRAGMA foreign_keys = ON")
+        conn.close()
 
 
 def set_work(conn: sqlite3.Connection, work_id: str, title: str, now: str) -> None:
@@ -176,11 +153,26 @@ def copy_in(conn: sqlite3.Connection) -> None:
     transaction. Foreign keys are checked at its commit, so table order does not matter (the
     work and its cover point at each other)."""
     conn.execute("PRAGMA defer_foreign_keys = ON")
-    for table in work_tables(conn):
+    tables = work_tables(conn)
+    # Integer ids (beat versions, state records, picks) go past this database's, and every
+    # reference to them with them; read inside the caller's write transaction.
+    offsets = {
+        t.name: int(conn.execute(f'SELECT coalesce(max(id), 0) FROM main."{t.name}"').fetchone()[0])
+        for t in tables
+        if t.id_type == "INTEGER"
+    }
+    for table in tables:
+        shifted = {"id": offsets[table.name]} if table.name in offsets else {}
+        for ref in conn.execute(f'PRAGMA main.foreign_key_list("{table.name}")').fetchall():
+            if ref["table"] in offsets and ref["to"] == "id":
+                shifted[ref["from"]] = offsets[ref["table"]]
         columns = ", ".join(f'"{c}"' for c in table.columns)
+        values = ", ".join(
+            f'"{c}" + {shifted[c]:d}' if c in shifted else f'"{c}"' for c in table.columns
+        )
         conn.execute(
             f'INSERT INTO main."{table.name}" ({columns}) '
-            f'SELECT {columns} FROM backup."{table.name}"'
+            f'SELECT {values} FROM backup."{table.name}"'
         )
 
 

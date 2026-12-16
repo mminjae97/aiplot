@@ -336,3 +336,46 @@ def test_a_backup_reaching_outside_itself_is_refused(
         assert error(take(client, bad)) == (422, "BACKUP_INVALID"), sql
     assert counts(conn) == before
     assert len(list((tmp_path / "images" / "covers").iterdir())) == 1
+
+
+def test_a_cover_whose_file_is_gone_leaves_the_backup_still_importable(
+    client: TestClient, conn: sqlite3.Connection, full: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    for image in (tmp_path / "images" / "covers").iterdir():
+        image.unlink()
+    file = tmp_path / "책.aiplot"
+    assert make(client, file).status_code == 200
+    response = take(client, file)
+    assert response.status_code == 201, response.json()
+    assert response.json()["cover_id"] is None
+
+
+def test_versions_written_during_an_import_keep_their_ids(
+    client: TestClient,
+    conn: sqlite3.Connection,
+    full: list[dict[str, Any]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    file = tmp_path / "책.aiplot"
+    assert make(client, file).status_code == 200
+    beat = full[1]["beats"][0]["id"]
+    real = backup.finish
+
+    def and_a_job_writes(*args: Any) -> None:
+        real(*args)
+        # A chapter job of another work stores a version meanwhile.
+        write(conn, beat, 1, "그사이 쓴 비트.")
+
+    monkeypatch.setattr(backup, "finish", and_a_job_writes)
+    response = take(client, file)
+    assert response.status_code == 201, response.json()
+    new = response.json()["id"]
+    # The imported warning still sits on the imported version it was raised on.
+    row = conn.execute(
+        "SELECT v.text FROM warning AS w JOIN beat_version AS v ON v.id = w.version_id "
+        "JOIN beat ON beat.id = v.beat_id JOIN chapter ON chapter.id = beat.chapter_id "
+        "WHERE chapter.work_id = ?",
+        (new,),
+    ).fetchone()
+    assert row["text"] == "테오는 부두에 섰다."

@@ -102,8 +102,9 @@ export function NewBookDialog({ onClose, onCreated }: Props) {
           aria-describedby={message ? 'new-book-error' : undefined}
           onChange={(event) => {
             setTitle(event.target.value)
-            create.reset()
-            take.reset()
+            // Never while one runs: a reset would drop its answer (the book would not open).
+            if (!create.isPending) create.reset()
+            if (!take.isPending) take.reset()
           }}
         />
         <p className="new-book-error" id="new-book-error" role="alert">
