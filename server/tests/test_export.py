@@ -90,7 +90,7 @@ def test_a_merged_txt_titles_each_chapter_and_replaces_the_file_chosen(
 ) -> None:
     target = tmp_path / "out" / "책.txt"
     target.parent.mkdir()
-    target.write_text("예전 파일")
+    target.write_text("예전 파일", encoding="utf-8")
     ids = [two[0]["id"], two[1]["id"]]
     response = post(
         client, {"chapters": ids, "format": "txt", "layout": "merged", "path": str(target)}
@@ -117,7 +117,7 @@ def test_a_merged_txt_titles_each_chapter_and_replaces_the_file_chosen(
 def test_files_per_chapter_never_replace_one_in_the_folder(
     client: TestClient, two: list[dict[str, Any]], tmp_path: Path
 ) -> None:
-    (tmp_path / "책 1화.txt").write_text("내 파일")
+    (tmp_path / "책 1화.txt").write_text("내 파일", encoding="utf-8")
     ids = [two[0]["id"], two[1]["id"]]
     response = post(
         client, {"chapters": ids, "format": "txt", "layout": "each", "path": str(tmp_path)}
@@ -127,7 +127,7 @@ def test_files_per_chapter_never_replace_one_in_the_folder(
         str(tmp_path / "책 1화 (2).txt"),
         str(tmp_path / "책 2화.txt"),
     ]
-    assert (tmp_path / "책 1화.txt").read_text() == "내 파일"
+    assert (tmp_path / "책 1화.txt").read_text(encoding="utf-8") == "내 파일"
     # No title inside: one chapter, ready to upload.
     text = (tmp_path / "책 2화.txt").read_bytes()[3:].decode()
     assert text.startswith("안개가 짙었다.\r\n\r\n")
@@ -201,13 +201,13 @@ def test_a_file_the_os_refuses_leaves_nothing_half_written(
 
     monkeypatch.setattr(os, "replace", refuse)
     target = tmp_path / "책.txt"
-    target.write_text("내 파일")
+    target.write_text("내 파일", encoding="utf-8")
     body = {"chapters": [two[0]["id"]], "format": "txt", "layout": "merged", "path": str(target)}
     response = post(client, body)
     assert error(response) == (500, "EXPORT_WRITE_FAILED")
     assert "Permission denied" in response.json()["message"]
     # The file chosen keeps what it held; no temporary file is left.
-    assert target.read_text() == "내 파일"
+    assert target.read_text(encoding="utf-8") == "내 파일"
     assert sorted(p.name for p in tmp_path.iterdir()) == ["data", "책.txt"]
 
 
@@ -216,7 +216,7 @@ def test_files_per_chapter_are_all_written_or_none(
 ) -> None:
     out = tmp_path / "out"
     out.mkdir()
-    (out / "책 1화.txt").write_text("내 파일")
+    (out / "책 1화.txt").write_text("내 파일", encoding="utf-8")
     moves: list[Any] = []
     real = os.replace
 
@@ -234,7 +234,7 @@ def test_files_per_chapter_are_all_written_or_none(
     assert "책 2화.txt" in response.json()["message"]
     # The first chapter's new file went again; the user's own file stays.
     assert [p.name for p in out.iterdir()] == ["책 1화.txt"]
-    assert (out / "책 1화.txt").read_text() == "내 파일"
+    assert (out / "책 1화.txt").read_text(encoding="utf-8") == "내 파일"
 
 
 @pytest.mark.parametrize(
