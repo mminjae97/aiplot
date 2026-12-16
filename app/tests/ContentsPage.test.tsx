@@ -152,3 +152,14 @@ test('원고 내보내기 opens the export dialog, at any stage', async () => {
     expect(screen.queryByRole('dialog', { name: strings.exportDialog.title })).toBeNull()
   })
 })
+
+test('백업 생성 opens the backup dialog', async () => {
+  serve(PLANS, { status: 200, body: REOPENED })
+  renderBook({ name: 'contents', workId: 'w_1' })
+  fireEvent.click(await screen.findByRole('button', { name: strings.contents.backup }))
+  const dialog = await screen.findByRole('dialog', { name: strings.backup.title })
+  fireEvent.click(within(dialog).getByRole('button', { name: strings.backup.close }))
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog', { name: strings.backup.title })).toBeNull()
+  })
+})

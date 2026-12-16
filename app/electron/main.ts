@@ -13,7 +13,7 @@ import {
 } from 'electron'
 import type { ServerState } from '../src/api/bridge'
 import { strings } from '../src/strings'
-import { exportDialog, parseExportTarget } from './exportTarget'
+import { backupDialog, exportDialog, parseExportTarget, pickBackupDialog } from './fileDialogs'
 import { type ServerCommand, ServerSupervisor } from './processes'
 // The user's logo (app/build/icon.png) trimmed to its rounded square; bundled for the window.
 import icon from '../src/assets/logo.png?asset'
@@ -227,6 +227,32 @@ if (!app.requestSingleInstanceLock()) {
           path = result.canceled ? null : (result.filePaths[0] ?? null)
           if (path !== null) exportFolder = path
         }
+        return path
+      })
+      // Backups (§11): saved where the user says, taken in from the file the user picks. Both
+      // open where the last backup went or came from.
+      let backupFolder: string | null = null
+      ipcMain.handle('dialog:backup-target', async (event, name: unknown) => {
+        const window = appWindow(event)
+        const options = backupDialog(
+          name,
+          backupFolder ?? app.getPath('documents'),
+          strings.backup.saveTitle,
+        )
+        const result = await dialog.showSaveDialog(window, options)
+        const path = result.canceled || result.filePath === '' ? null : result.filePath
+        if (path !== null) backupFolder = dirname(path)
+        return path
+      })
+      ipcMain.handle('dialog:pick-backup', async (event) => {
+        const window = appWindow(event)
+        const options = pickBackupDialog(
+          backupFolder ?? app.getPath('documents'),
+          strings.backup.pickTitle,
+        )
+        const result = await dialog.showOpenDialog(window, options)
+        const path = result.canceled ? null : (result.filePaths[0] ?? null)
+        if (path !== null) backupFolder = dirname(path)
         return path
       })
       ipcMain.handle('clipboard:write-text', async (event, text: unknown) => {

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BackupRequest",
+  "description": "POST /works/{workId}/backup: where the backup file goes, an absolute path the user chose in an OS dialog (an existing file is replaced; the dialog asks first).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["path"],
+  "properties": {
+    "path": { "type": "string", "minLength": 1 }
+  }
+}

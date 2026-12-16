@@ -6,7 +6,7 @@
 # two levels above aiplot/llm), which in the bundle is _internal/: config/, prompts/ and data/
 # go there, and the migrations stay inside aiplot/db/. The fixture LLM's answers go too, so
 # the packaged app can be checked with AIPLOT_FAKE_LLM=1.
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_submodules, copy_metadata
 
 datas = [
     ("config", "config"),
@@ -14,6 +14,8 @@ datas = [
     ("data", "data"),
     ("aiplot/db/migrations", "aiplot/db/migrations"),
     ("tests/fixtures/llm", "tests/fixtures/llm"),
+    # The package's own version, which backups record (services/backup.py app_version).
+    *copy_metadata("aiplot"),
 ]
 
 a = Analysis(

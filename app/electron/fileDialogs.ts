@@ -1,5 +1,6 @@
-// Where an export goes (§11): the OS dialog's options for a merged file or a folder of chapter
-// files. Kept apart from main.ts so it is tested without Electron.
+// The OS dialogs for files leaving or entering the data dir (§11): where an export or a backup
+// goes, and which backup to take in. Kept apart from main.ts so they are tested without
+// Electron.
 import { join } from 'node:path'
 import type { OpenDialogOptions, SaveDialogOptions } from 'electron'
 import type { ExportTargetRequest } from '../src/api/bridge'
@@ -66,4 +67,22 @@ export function exportDialog(
       properties: ['showOverwriteConfirmation'],
     },
   }
+}
+
+const BACKUP_FILTERS = [{ name: 'Aiplot', extensions: ['aiplot'] }]
+
+/** A backup is saved by name, `{title}_{YYYY-MM-DD}.aiplot` (§11). */
+export function backupDialog(name: unknown, folder: string, title: string): SaveDialogOptions {
+  if (typeof name !== 'string') throw new Error('bad backup name')
+  return {
+    title,
+    defaultPath: join(folder, `${safeFileName(name)}.aiplot`),
+    filters: BACKUP_FILTERS,
+    properties: ['showOverwriteConfirmation'],
+  }
+}
+
+/** Which backup to take in: one .aiplot file. */
+export function pickBackupDialog(folder: string, title: string): OpenDialogOptions {
+  return { title, defaultPath: folder, filters: BACKUP_FILTERS, properties: ['openFile'] }
 }

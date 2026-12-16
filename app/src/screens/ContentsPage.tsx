@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
+import { BackupDialog } from '../components/BackupDialog'
 import { ExportDialog } from '../components/ExportDialog'
 import { Overlay } from '../components/Overlay'
 import { StageLockDialog } from '../components/StageLockDialog'
@@ -29,8 +30,9 @@ export function ContentsPage({
   const work = useQuery({ queryKey: ['works', workId], queryFn: () => api.getWork(workId) })
   const [reopening, setReopening] = useState<1 | 2 | null>(null)
   const [exporting, setExporting] = useState(false)
+  const [backingUp, setBackingUp] = useState(false)
 
-  const busy = reopening !== null || exporting
+  const busy = reopening !== null || exporting || backingUp
   useEffect(() => {
     onBusy(busy)
     return () => {
@@ -64,7 +66,8 @@ export function ContentsPage({
           <p className="work-meta">
             {strings.library.modified(dateFormat.format(new Date(updated_at)))}
           </p>
-          {/* Any stage (§11): the dialog says when no chapter is written to its end yet. */}
+          {/* Any stage (§11): export (the dialog says when no chapter is written to its end yet) and
+              backup. */}
           <div className="contents-actions">
             <button
               type="button"
@@ -74,6 +77,15 @@ export function ContentsPage({
               }}
             >
               {strings.contents.export}
+            </button>
+            <button
+              type="button"
+              className="paper-button"
+              onClick={() => {
+                setBackingUp(true)
+              }}
+            >
+              {strings.contents.backup}
             </button>
           </div>
         </section>
@@ -159,6 +171,14 @@ export function ContentsPage({
             work={work.data}
             onClose={() => {
               setExporting(false)
+            }}
+          />
+        )}
+        {backingUp && (
+          <BackupDialog
+            work={work.data}
+            onClose={() => {
+              setBackingUp(false)
             }}
           />
         )}

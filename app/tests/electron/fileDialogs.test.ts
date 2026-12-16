@@ -1,7 +1,13 @@
 // @vitest-environment node
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
-import { exportDialog, parseExportTarget, safeFileName } from '../../electron/exportTarget'
+import {
+  backupDialog,
+  exportDialog,
+  parseExportTarget,
+  pickBackupDialog,
+  safeFileName,
+} from '../../electron/fileDialogs'
 
 const TITLES = { file: '원고 저장하기', folder: '폴더 고르기' }
 
@@ -53,5 +59,21 @@ test('a merged file is saved by name; files per chapter go in a folder', () => {
       defaultPath: 'D:\\글',
       properties: ['openDirectory', 'createDirectory'],
     },
+  })
+})
+
+test('a backup is saved as .aiplot by name, and taken in from one .aiplot file', () => {
+  expect(backupDialog('책: 1부_2026-12-16', 'D:\\글', '백업 저장하기')).toEqual({
+    title: '백업 저장하기',
+    defaultPath: join('D:\\글', '책 1부_2026-12-16.aiplot'),
+    filters: [{ name: 'Aiplot', extensions: ['aiplot'] }],
+    properties: ['showOverwriteConfirmation'],
+  })
+  expect(() => backupDialog(3, 'D:\\글', '백업 저장하기')).toThrow()
+  expect(pickBackupDialog('D:\\글', '고르기')).toEqual({
+    title: '고르기',
+    defaultPath: 'D:\\글',
+    filters: [{ name: 'Aiplot', extensions: ['aiplot'] }],
+    properties: ['openFile'],
   })
 })

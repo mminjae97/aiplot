@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
+import { BackupDialog } from '../components/BackupDialog'
 import { type MenuPoint, bookButtonId } from '../components/BookItem'
 import { BookMenu, type BookAction } from '../components/BookMenu'
 import { BookShelf } from '../components/BookShelf'
@@ -124,6 +125,9 @@ export function LibraryScreen() {
       )}
       {dialogWork && shown?.action === 'rename' && (
         <RenameDialog work={dialogWork} onClose={closeDialog} />
+      )}
+      {dialogWork && shown?.action === 'backup' && (
+        <BackupDialog work={dialogWork} onClose={closeDialog} />
       )}
       {dialogWork && shown?.action === 'delete' && (
         <DeleteBookDialog work={dialogWork} onClose={closeDialog} onDeleted={deleted} />

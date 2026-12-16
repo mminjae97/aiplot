@@ -639,6 +639,11 @@
   gap: 8px;
 }
 
+/* 백업 파일에서 가져오기: apart from the dialog's own two buttons. */
+.new-book-import {
+  margin-right: auto;
+}
+
 .spinner {
   display: inline-block;
   width: 12px;
@@ -737,17 +742,8 @@
   background: var(--paper-edge);
 }
 
-.book-menu button[aria-disabled='true'] {
-  color: var(--ink-faint);
-  cursor: var(--cursor);
-}
-
-.book-menu button[data-danger]:not([aria-disabled='true']) {
+.book-menu button[data-danger] {
   color: var(--danger);
-}
-
-.book-menu-later {
-  font-size: var(--size-small);
 }
 
 .paper-button[data-danger] {

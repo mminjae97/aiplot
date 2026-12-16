@@ -1,11 +1,11 @@
 /* GENERATED from schemas/ by `npm run codegen` in schemas/. Do not edit. */
 
+export type WorkId = string
 export type CardId = string
 /**
  * Saved card (§15), discriminated by type. Card fields are never edited directly (§6).
  */
 export type Card = WorldCard | CharacterCard | RegionCard | MainStoryCard | PartCard | EpisodeCard
-export type WorkId = string
 export type CardName = string | null
 /**
  * incomplete = any §15 required field missing; computed by the server.
@@ -291,6 +291,46 @@ export type WarningKind =
 export type VersionOrigin1 = 'generated' | 'edited'
 export type WarningStatus = 'open' | 'ignored'
 
+/**
+ * POST /backups/import: the backup file the user picked (absolute path); it becomes a new work, never over one.
+ */
+export interface BackupImport {
+  path: string
+}
+/**
+ * manifest.json inside a .aiplot backup (§11): what made it and which data version its database is at.
+ */
+export interface BackupManifest {
+  format: 'aiplot-backup'
+  /**
+   * The zip's layout: manifest.json, data/work.db, images/{path} per cover.
+   */
+  format_version: number
+  app_version: string
+  /**
+   * PRAGMA user_version of data/work.db: the migrations it has.
+   */
+  data_version: number
+  work_id: WorkId
+  title: string
+  /**
+   * ISO 8601 UTC.
+   */
+  created_at: string
+}
+/**
+ * POST /works/{workId}/backup: where the backup file goes, an absolute path the user chose in an OS dialog (an existing file is replaced; the dialog asks first).
+ */
+export interface BackupRequest {
+  path: string
+}
+/**
+ * The backup file written: its path and size in bytes.
+ */
+export interface BackupResult {
+  path: string
+  bytes: number
+}
 /**
  * DELETE /cards/{cardId}: what went (the card, and a part's episodes with ?episodes=delete); POST /cards/{cardId}/restore brings all of it back until restore_until (§8).
  */
