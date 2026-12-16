@@ -134,3 +134,99 @@
     padding: 36px 28px;
   }
 }
+
+.contents-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+/* 원고 내보내기 (§11): finished chapters to pick, then the format. */
+.export-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 24px 28px 22px;
+  overflow-y: auto;
+  background: var(--paper);
+  box-shadow: 0 18px 40px var(--wood-shadow);
+}
+
+.export-dialog:focus {
+  outline: none;
+}
+
+.export-dialog h2 {
+  margin-bottom: 6px;
+  font-size: var(--size-title);
+}
+
+.export-dialog fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.export-dialog legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: var(--size-small);
+}
+
+.export-dialog input {
+  accent-color: var(--brass);
+}
+
+.export-dialog label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.export-chapters ul {
+  display: grid;
+  gap: 2px;
+  max-height: 240px;
+  margin: 0;
+  padding: 4px 0 4px 22px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.export-chapters li[data-state='writing'],
+.export-chapters li[data-state='unfinished'],
+.export-options label[data-later] {
+  color: var(--ink-faint);
+}
+
+.export-chars {
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-size: var(--size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.export-summary,
+.export-note {
+  color: var(--ink-soft);
+  font-size: var(--size-small);
+}
+
+.export-done {
+  font-size: var(--size-lead);
+}
+
+.export-files {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink-soft);
+  font-size: var(--size-small);
+  overflow-wrap: anywhere;
+}

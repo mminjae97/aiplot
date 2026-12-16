@@ -1,8 +1,9 @@
-import { join, normalize, resolve } from 'node:path'
+import { dirname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   screen,
@@ -12,6 +13,7 @@ import {
 } from 'electron'
 import type { ServerState } from '../src/api/bridge'
 import { strings } from '../src/strings'
+import { exportDialog, parseExportTarget } from './exportTarget'
 import { type ServerCommand, ServerSupervisor } from './processes'
 // The user's logo (app/build/icon.png) trimmed to its rounded square; bundled for the window.
 import icon from '../src/assets/logo.png?asset'
@@ -203,6 +205,35 @@ if (!app.requestSingleInstanceLock()) {
       ipcMain.handle('dialog:pick-folder', (event) =>
         pick(event, { title: strings.setup.pickFolderTitle, properties: ['openDirectory'] }),
       )
+      // Where an export goes (§11): the user's own choice, the one place files leave the data
+      // dir (§6). The next export opens where the last one went.
+      let exportFolder: string | null = null
+      ipcMain.handle('dialog:export-target', async (event, value: unknown) => {
+        const window = appWindow(event)
+        const request = parseExportTarget(value)
+        if (!request) throw new Error('bad export target')
+        const titles = {
+          file: strings.exportDialog.saveTitle,
+          folder: strings.exportDialog.folderTitle,
+        }
+        const shown = exportDialog(request, exportFolder ?? app.getPath('documents'), titles)
+        let path: string | null
+        if (shown.kind === 'save') {
+          const result = await dialog.showSaveDialog(window, shown.options)
+          path = result.canceled || result.filePath === '' ? null : result.filePath
+          if (path !== null) exportFolder = dirname(path)
+        } else {
+          const result = await dialog.showOpenDialog(window, shown.options)
+          path = result.canceled ? null : (result.filePaths[0] ?? null)
+          if (path !== null) exportFolder = path
+        }
+        return path
+      })
+      ipcMain.handle('clipboard:write-text', async (event, text: unknown) => {
+        appWindow(event)
+        if (typeof text !== 'string') throw new Error('not text')
+        await clipboard.writeText(text)
+      })
       server.start()
       mainWindow = createWindow()
     })

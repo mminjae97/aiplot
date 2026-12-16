@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { AiplotBridge, ServerState } from '../src/api/bridge'
+import type { AiplotBridge, ExportTargetRequest, ServerState } from '../src/api/bridge'
 
 // The renderer reaches the local server only through this: port + token (§3).
 const bridge: AiplotBridge = {
@@ -23,6 +23,11 @@ const bridge: AiplotBridge = {
   dialog: {
     pickModel: () => ipcRenderer.invoke('dialog:pick-model') as Promise<string | null>,
     pickFolder: () => ipcRenderer.invoke('dialog:pick-folder') as Promise<string | null>,
+    exportTarget: (request: ExportTargetRequest) =>
+      ipcRenderer.invoke('dialog:export-target', request) as Promise<string | null>,
+  },
+  clipboard: {
+    writeText: (text: string) => ipcRenderer.invoke('clipboard:write-text', text) as Promise<void>,
   },
 }
 

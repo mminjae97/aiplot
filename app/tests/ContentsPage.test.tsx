@@ -5,7 +5,7 @@ import { useServer } from '../src/stores/server'
 import { strings } from '../src/strings'
 import type { StageReopenPreview, Work } from '../src/types'
 import { renderBook } from './bookHarness'
-import { NO_DIALOGS } from './serverFixtures'
+import { NO_CLIPBOARD, NO_DIALOGS } from './serverFixtures'
 
 const READY: ServerState = {
   status: 'ready',
@@ -64,6 +64,7 @@ beforeEach(() => {
       close: () => Promise.resolve(),
     },
     dialog: NO_DIALOGS,
+    clipboard: NO_CLIPBOARD,
   }
 })
 
@@ -139,4 +140,15 @@ test('a failed snapshot says so and keeps the stage locked', async () => {
   fireEvent.click(within(dialog).getByRole('button', { name: strings.stageLock.reopen }))
   expect(await within(dialog).findByText(strings.stageLock.snapshotFailed)).toBeTruthy()
   expect(screen.getAllByText(strings.contents.locked)).toHaveLength(4)
+})
+
+test('원고 내보내기 opens the export dialog, at any stage', async () => {
+  serve(PLANS, { status: 200, body: REOPENED })
+  renderBook({ name: 'contents', workId: 'w_1' })
+  fireEvent.click(await screen.findByRole('button', { name: strings.contents.export }))
+  const dialog = await screen.findByRole('dialog', { name: strings.exportDialog.title })
+  fireEvent.click(within(dialog).getByRole('button', { name: strings.exportDialog.close }))
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog', { name: strings.exportDialog.title })).toBeNull()
+  })
 })

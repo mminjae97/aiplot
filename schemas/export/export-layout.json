@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ExportLayout",
+  "description": "merged = one file, each chapter under its title; each = one file per chapter in a folder.",
+  "type": "string",
+  "enum": [
+    "merged",
+    "each"
+  ]
+}

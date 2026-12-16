@@ -8,6 +8,7 @@ import { useNavigation } from '../src/stores/navigation'
 import { connectServer, useServer } from '../src/stores/server'
 import { strings } from '../src/strings'
 import type { Draft, HealthResponse, SetupStatus, Work } from '../src/types'
+import { NO_CLIPBOARD, NO_DIALOGS } from './serverFixtures'
 
 const READY: ServerState = {
   status: 'ready',
@@ -30,7 +31,8 @@ function bridge(): AiplotBridge {
       minimize: () => Promise.resolve(),
       close: () => Promise.resolve(),
     },
-    dialog: { pickModel, pickFolder: () => Promise.resolve(null) },
+    dialog: { ...NO_DIALOGS, pickModel },
+    clipboard: NO_CLIPBOARD,
   }
 }
 

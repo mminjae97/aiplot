@@ -6,7 +6,7 @@ import { useServer } from '../src/stores/server'
 import { strings } from '../src/strings'
 import type { Work } from '../src/types'
 import { renderBook } from './bookHarness'
-import { NO_DIALOGS } from './serverFixtures'
+import { NO_CLIPBOARD, NO_DIALOGS } from './serverFixtures'
 
 const READY: ServerState = {
   status: 'ready',
@@ -70,6 +70,7 @@ beforeEach(() => {
       close: () => Promise.resolve(),
     },
     dialog: NO_DIALOGS,
+    clipboard: NO_CLIPBOARD,
   }
   try {
     localStorage.removeItem('aiplot.dex.view')

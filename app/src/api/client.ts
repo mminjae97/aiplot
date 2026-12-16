@@ -18,6 +18,8 @@ import type {
   RegionLinks,
   Completeness,
   Cover,
+  ExportRequest,
+  ExportResult,
   CoverList,
   Draft,
   DraftCreate,
@@ -175,6 +177,12 @@ export const api = {
     ),
   /** The work's chapters in order, with their beats (no text); none before writing. */
   listChapters: (workId: string) => request<ChapterList>(`${work(workId)}/chapters`),
+  /** 원고 내보내기 (§11): chapters written to their end, as text to copy or as files. */
+  exportChapters: (workId: string, body: ExportRequest) =>
+    request<ExportResult>(`${work(workId)}/export`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   /** A chapter's manuscript: each beat's current text and its sentences. */
   getChapter: (chapterId: string) =>
     request<ChapterText>(`/chapters/${encodeURIComponent(chapterId)}`),
