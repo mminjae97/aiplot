@@ -212,6 +212,14 @@ export type CardOutput =
 export type DraftMessageEvent =
   DraftReplyEvent | DraftRepliedEvent | DraftSourceEvent | DraftErrorEvent | DraftDoneEvent
 /**
+ * copy = the text for the platforms' editors (the app puts it on the clipboard a chapter at a time); txt and docx = files.
+ */
+export type ExportFormat = 'copy' | 'txt' | 'docx'
+/**
+ * merged = one file, each chapter under its title; each = one file per chapter in a folder.
+ */
+export type ExportLayout = 'merged' | 'each'
+/**
  * data of the SSE events every job can send on GET /jobs/{jobId}/events; the SSE event name is the type (§16). Job kinds add their own events (e.g. chapter: beat_start, sentence).
  */
 export type JobLifecycleEvent =
@@ -1065,6 +1073,40 @@ export interface DraftErrorEvent {
  * event: done. Last event.
  */
 export interface DraftDoneEvent {}
+/**
+ * POST /works/{workId}/export: chapters written to their end, as text to copy (format copy) or as files (txt, docx: layout and path required) at a path the user chose in an OS dialog.
+ */
+export interface ExportRequest {
+  /**
+   * Exported in the work's order, whatever the order here.
+   *
+   * @minItems 1
+   */
+  chapters: [ChapterId, ...ChapterId[]]
+  format: ExportFormat
+  layout?: ExportLayout
+  /**
+   * Files only, absolute: merged = the file (an existing one is replaced), each = the folder (existing files are kept, new names get (2), (3)…).
+   */
+  path?: string
+}
+/**
+ * What was exported: the chapters in order with their chars (incl. spaces, line breaks not counted) and, for copy, their text; for files, the paths written.
+ */
+export interface ExportResult {
+  chars: number
+  chapters: ExportedChapter[]
+  files: string[]
+}
+export interface ExportedChapter {
+  id: ChapterId
+  number: number
+  chars: number
+  /**
+   * copy only: the chapter's text, a blank line between paragraphs; null for files.
+   */
+  text: string | null
+}
 /**
  * event: progress. Units are the job's own (beats, bytes).
  */

@@ -18,4 +18,9 @@ export const SETUP_IDLE: SetupStatus = {
 export const NO_DIALOGS: AiplotBridge['dialog'] = {
   pickModel: () => Promise.resolve(null),
   pickFolder: () => Promise.resolve(null),
+  exportTarget: () => Promise.resolve(null),
+}
+
+export const NO_CLIPBOARD: AiplotBridge['clipboard'] = {
+  writeText: () => Promise.resolve(),
 }

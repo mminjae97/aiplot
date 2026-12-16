@@ -14,7 +14,18 @@ import uvicorn
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from aiplot.api import cards, chapters, drafts, health, jobs, plans, setup, techniques, works
+from aiplot.api import (
+    cards,
+    chapters,
+    drafts,
+    export,
+    health,
+    jobs,
+    plans,
+    setup,
+    techniques,
+    works,
+)
 from aiplot.api.auth import TokenMiddleware
 from aiplot.api.errors import install_error_handlers
 from aiplot.db.connection import connect
@@ -111,6 +122,7 @@ def create_app(
     api.include_router(techniques.router)
     api.include_router(plans.router)
     api.include_router(chapters.router)
+    api.include_router(export.router)
     app.include_router(api)
     return app
 

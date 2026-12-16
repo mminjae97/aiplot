@@ -7,7 +7,7 @@ import { useNavigation } from '../src/stores/navigation'
 import { connectServer, useServer } from '../src/stores/server'
 import { strings } from '../src/strings'
 import type { Work } from '../src/types'
-import { FAKE_HEALTH, NO_DIALOGS, SETUP_IDLE } from './serverFixtures'
+import { FAKE_HEALTH, NO_CLIPBOARD, NO_DIALOGS, SETUP_IDLE } from './serverFixtures'
 
 let listeners: ((state: ServerState) => void)[] = []
 const retry = vi.fn(() => Promise.resolve())
@@ -29,6 +29,7 @@ function bridge(initial: ServerState): AiplotBridge {
       },
     },
     dialog: NO_DIALOGS,
+    clipboard: NO_CLIPBOARD,
     window: windowCalls,
   }
 }

@@ -23,11 +23,25 @@ export interface AiplotBridge {
     minimize(): Promise<void>
     close(): Promise<void>
   }
-  /** OS dialogs for files the user already has (S0-1); null when cancelled. */
+  /** OS dialogs: files the user already has (S0-1), and where an export goes (§11); null when
+   * cancelled. */
   dialog: {
     pickModel(): Promise<string | null>
     pickFolder(): Promise<string | null>
+    exportTarget(request: ExportTargetRequest): Promise<string | null>
   }
+  /** The system clipboard (플랫폼 복사, §11). */
+  clipboard: {
+    writeText(text: string): Promise<void>
+  }
+}
+
+/** merged: a file to save (an existing one is replaced, the OS dialog asks first); each: a
+ * folder for one file per chapter. name: the file's suggested name, without its extension. */
+export type ExportTargetRequest = {
+  format: 'txt' | 'docx'
+  layout: 'merged' | 'each'
+  name: string
 }
 
 declare global {

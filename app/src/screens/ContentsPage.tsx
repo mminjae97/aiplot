@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
+import { ExportDialog } from '../components/ExportDialog'
 import { Overlay } from '../components/Overlay'
 import { StageLockDialog } from '../components/StageLockDialog'
 import type { PlanningScreen } from '../stores/navigation'
@@ -17,7 +18,8 @@ const dateFormat = new Intl.DateTimeFormat('ko-KR', {
 const ITEM_SCREENS = ['world', 'characters', 'regions', 'story'] as const
 
 /** S1 contents, minimal (§12; the full page arrives in step 9): the opened book's spread. A
- * locked stage is read-only and can be opened again (다시 열기, §11). */
+ * locked stage is read-only and can be opened again (다시 열기, §11); 원고 내보내기 opens the
+ * export dialog. */
 export function ContentsPage({
   screen,
   turn,
@@ -26,8 +28,9 @@ export function ContentsPage({
   const { workId } = screen
   const work = useQuery({ queryKey: ['works', workId], queryFn: () => api.getWork(workId) })
   const [reopening, setReopening] = useState<1 | 2 | null>(null)
+  const [exporting, setExporting] = useState(false)
 
-  const busy = reopening !== null
+  const busy = reopening !== null || exporting
   useEffect(() => {
     onBusy(busy)
     return () => {
@@ -61,6 +64,18 @@ export function ContentsPage({
           <p className="work-meta">
             {strings.library.modified(dateFormat.format(new Date(updated_at)))}
           </p>
+          {/* Any stage (§11): the dialog says when no chapter is written to its end yet. */}
+          <div className="contents-actions">
+            <button
+              type="button"
+              className="paper-button"
+              onClick={() => {
+                setExporting(true)
+              }}
+            >
+              {strings.contents.export}
+            </button>
+          </div>
         </section>
         <section className="page page-right" aria-labelledby="contents-heading">
           <h2 id="contents-heading" className="contents-heading">
@@ -136,6 +151,14 @@ export function ContentsPage({
             }}
             onDone={() => {
               setReopening(null)
+            }}
+          />
+        )}
+        {exporting && (
+          <ExportDialog
+            work={work.data}
+            onClose={() => {
+              setExporting(false)
             }}
           />
         )}

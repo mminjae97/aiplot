@@ -8,7 +8,7 @@ import { useNavigation } from '../src/stores/navigation'
 import { connectServer, useServer } from '../src/stores/server'
 import { strings } from '../src/strings'
 import type { Cover, Work } from '../src/types'
-import { FAKE_HEALTH, NO_DIALOGS, SETUP_IDLE } from './serverFixtures'
+import { FAKE_HEALTH, NO_CLIPBOARD, NO_DIALOGS, SETUP_IDLE } from './serverFixtures'
 
 // jsdom has no canvas: the crop is tested by its maths (bookColor.test.ts); here it passes a
 // fixed WebP through.
@@ -32,6 +32,7 @@ function bridge(): AiplotBridge {
       onChange: () => () => undefined,
     },
     dialog: NO_DIALOGS,
+    clipboard: NO_CLIPBOARD,
     window: {
       minimize: () => Promise.resolve(),
       close: () => Promise.resolve(),

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ExportResult",
+  "description": "What was exported: the chapters in order with their chars (incl. spaces, line breaks not counted) and, for copy, their text; for files, the paths written.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "chars",
+    "chapters",
+    "files"
+  ],
+  "properties": {
+    "chars": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "chapters": {
+      "type": "array",
+      "items": {
+        "title": "ExportedChapter",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "number",
+          "chars",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "../common/chapter-id.json"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "chars": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "text": {
+            "description": "copy only: the chapter's text, a blank line between paragraphs; null for files.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
