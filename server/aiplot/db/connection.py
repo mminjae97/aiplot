@@ -12,12 +12,17 @@ def connect(path: Path) -> sqlite3.Connection:
     # FastAPI may run a request's dependency and handler on different threadpool threads;
     # each connection still serves one request at a time.
     conn = sqlite3.connect(path, autocommit=True, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute(f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}")
-    # WAL: screens keep reading while a job writes beats.
-    conn.execute("PRAGMA journal_mode = WAL")
-    conn.execute("PRAGMA synchronous = NORMAL")
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute(f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}")
+        # WAL: screens keep reading while a job writes beats.
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA synchronous = NORMAL")
+    except BaseException:
+        # A file that is no database fails here; closed, it is not held open on Windows.
+        conn.close()
+        raise
     return conn
 
 

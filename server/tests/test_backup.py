@@ -246,6 +246,8 @@ def test_a_newer_or_foreign_file_is_refused(
         zipped(tmp_path / "e.aiplot", {**good, "format": "other"}),
         zipped(tmp_path / "f.aiplot", good),
         zipped(tmp_path / "g.aiplot", good, b"not a database"),
+        # A database by its header only: opening it fails after the file is open.
+        zipped(tmp_path / "h.aiplot", good, backup.SQLITE_HEADER + bytes([255]) * 200),
     ):
         assert error(take(client, bad)) == (422, "BACKUP_INVALID"), bad
     assert error(take(client, "relative.aiplot")) == (422, "BACKUP_PATH_INVALID")
