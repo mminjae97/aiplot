@@ -208,6 +208,32 @@ def test_a_file_the_os_refuses_leaves_nothing_half_written(
     assert list(tmp_path.iterdir()) == [tmp_path / "data"]
 
 
+def test_files_per_chapter_are_all_written_or_none(
+    client: TestClient, two: list[dict[str, Any]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "책 1화.txt").write_text("내 파일")
+    moves: list[Any] = []
+    real = os.replace
+
+    def second_fails(src: Any, dst: Any) -> None:
+        moves.append(dst)
+        if len(moves) == 2:
+            raise OSError(28, "No space left on device")
+        real(src, dst)
+
+    monkeypatch.setattr(os, "replace", second_fails)
+    ids = [two[0]["id"], two[1]["id"]]
+    body = {"chapters": ids, "format": "txt", "layout": "each", "path": str(out)}
+    response = post(client, body)
+    assert error(response) == (500, "EXPORT_WRITE_FAILED")
+    assert "책 2화.txt" in response.json()["message"]
+    # The first chapter's new file went again; the user's own file stays.
+    assert [p.name for p in out.iterdir()] == ["책 1화.txt"]
+    assert (out / "책 1화.txt").read_text() == "내 파일"
+
+
 @pytest.mark.parametrize(
     ("name", "safe"),
     [

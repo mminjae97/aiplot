@@ -202,15 +202,27 @@ def file_bytes(kind: ExportFormat, chapters: list[Exported], titled: bool) -> by
     return txt_bytes(chapters, titled)
 
 
-def write_file(path: Path, data: bytes) -> None:
-    """Whole or not at all: a temporary file beside it, then moved over it."""
-    part = path.with_name(f"{path.name}.part")
+def write_files(files: list[tuple[Path, bytes]]) -> None:
+    """All or none: every file first as a temporary one beside it, then each moved in place.
+    On a failure the temporary files go and so do the files already moved in, which are new
+    (a folder's files never replace one; a merged export is a single file)."""
+    parts = [(path.with_name(f"{path.name}.part"), path) for path, _ in files]
+    moved: list[Path] = []
+    current = files[0][0] if files else None
     try:
-        part.write_bytes(data)
-        os.replace(part, path)
+        for (part, path), (_, data) in zip(parts, files, strict=True):
+            current = path
+            part.write_bytes(data)
+        for part, path in parts:
+            current = path
+            os.replace(part, path)
+            moved.append(path)
     except OSError as exc:
-        part.unlink(missing_ok=True)
-        raise WriteFailedError(f"{path}: {exc.strerror or exc}") from exc
+        for part, _ in parts:
+            part.unlink(missing_ok=True)
+        for path in moved:
+            path.unlink(missing_ok=True)
+        raise WriteFailedError(f"{current}: {exc.strerror or exc}") from exc
 
 
 def export(
@@ -245,18 +257,18 @@ def export(
     if not target.is_absolute():
         raise PathInvalidError(f"{path} is not absolute")
     suffix = f".{kind}"
-    written: list[Path] = []
+    files: list[tuple[Path, bytes]] = []
     if layout == "merged":
         if not target.parent.is_dir() or target.is_dir():
             raise PathInvalidError(f"{path} is not a file in an existing folder")
-        write_file(target, file_bytes(kind, found, titled=True))
-        written.append(target)
+        files.append((target, file_bytes(kind, found, titled=True)))
     else:
         if not target.is_dir():
             raise PathInvalidError(f"{path} is not a folder")
         stem = safe_name(work.title)
         for chapter in found:
+            # Chapter titles differ, so the batch's own names never meet.
             file = free_path(target, f"{stem} {chapter.title}", suffix)
-            write_file(file, file_bytes(kind, [chapter], titled=False))
-            written.append(file)
-    return ExportResult(chars=total, chapters=listed, files=[str(p) for p in written])
+            files.append((file, file_bytes(kind, [chapter], titled=False)))
+    write_files(files)
+    return ExportResult(chars=total, chapters=listed, files=[str(p) for p, _ in files])

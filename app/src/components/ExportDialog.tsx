@@ -66,12 +66,6 @@ export function ExportDialog({ work, onClose }: Props) {
   const layout = layoutFor(selected, layoutChoice)
   const [done, setDone] = useState<Done | null>(null)
 
-  useModalKeys(box, onClose, primary)
-  // The buttons change with the step: the focus goes to the new one (else the box).
-  useEffect(() => {
-    if (done) (primary.current ?? box.current)?.focus()
-  }, [done])
-
   const copy = async (chapters: ExportedChapter[], at: number) => {
     let failed = false
     try {
@@ -109,6 +103,25 @@ export function ExportDialog({ work, onClose }: Props) {
     },
   })
 
+  // Not closed while an export runs: its answer would land in a dialog no longer there.
+  const close = () => {
+    if (!run.isPending) onClose()
+  }
+  // The box takes the focus at once (the button may still be waiting for the chapters), the
+  // button once it can be pressed, if the focus has not moved on meanwhile.
+  useModalKeys(box, close, box)
+  const canRun = selected.length > 0 && !run.isPending
+  const primed = useRef(false)
+  useEffect(() => {
+    if (primed.current || !canRun || done) return
+    primed.current = true
+    if (document.activeElement === box.current) primary.current?.focus()
+  }, [canRun, done])
+  // The buttons change with the step: the focus goes to the new one (else the box).
+  useEffect(() => {
+    if (done) (primary.current ?? box.current)?.focus()
+  }, [done])
+
   const toggle = (id: string) => {
     const next = new Set(ids)
     if (next.has(id)) next.delete(id)
@@ -122,7 +135,7 @@ export function ExportDialog({ work, onClose }: Props) {
     <div
       className="dialog-backdrop"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !run.isPending) onClose()
+        if (event.target === event.currentTarget) close()
       }}
     >
       <section
@@ -203,7 +216,7 @@ export function ExportDialog({ work, onClose }: Props) {
       ) : rows.length === 0 ? (
         <p className="export-note">{chapters.isPending ? text.loading : text.none}</p>
       ) : (
-        <fieldset className="export-chapters">
+        <fieldset className="export-chapters" disabled={run.isPending}>
           <legend>{text.chapters}</legend>
           <label className="export-all">
             <input
@@ -246,7 +259,7 @@ export function ExportDialog({ work, onClose }: Props) {
       <p className="export-summary" aria-live="polite">
         {text.summary(selected.length, number.format(charsOf(selected)))}
       </p>
-      <fieldset className="export-options">
+      <fieldset className="export-options" disabled={run.isPending}>
         <legend>{text.format}</legend>
         {FORMATS.map((option) => (
           <label key={option}>
@@ -268,7 +281,7 @@ export function ExportDialog({ work, onClose }: Props) {
         </label>
       </fieldset>
       {format !== 'copy' && selected.length > 1 && (
-        <fieldset className="export-options">
+        <fieldset className="export-options" disabled={run.isPending}>
           <legend>{text.layout}</legend>
           {(['merged', 'each'] as const).map((option) => (
             <label key={option}>
@@ -298,7 +311,7 @@ export function ExportDialog({ work, onClose }: Props) {
           type="button"
           className="paper-button"
           data-primary
-          disabled={selected.length === 0 || run.isPending}
+          disabled={!canRun}
           aria-busy={run.isPending}
           onClick={() => {
             run.mutate()

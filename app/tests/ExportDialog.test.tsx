@@ -78,7 +78,9 @@ type Call = { method: string; path: string; body: unknown }
 
 function serve(
   chapters: Chapter[],
-  answer: (body: Record<string, unknown>) => { status: number; body: unknown },
+  answer: (
+    body: Record<string, unknown>,
+  ) => { status: number; body: unknown } | Promise<{ status: number; body: unknown }>,
   jobs: Job[] = [],
 ) {
   const calls: Call[] = []
@@ -94,8 +96,9 @@ function serve(
       if (path === '/works/w_1/chapters') return json({ chapters })
       if (path === '/works/w_1/jobs') return json({ jobs })
       if (method === 'POST' && path === '/works/w_1/export') {
-        const found = answer(body as Record<string, unknown>)
-        return json(found.body, found.status)
+        return Promise.resolve(answer(body as Record<string, unknown>)).then(
+          (found) => new Response(JSON.stringify(found.body), { status: found.status }),
+        )
       }
       return json({ code: 'NOT_FOUND', message: path, hint: null }, 404)
     }),
@@ -286,4 +289,42 @@ test('no chapter written yet: the dialog says so', async () => {
   )
   fireEvent.keyDown(document, { key: 'Escape' })
   expect(onClose).toHaveBeenCalled()
+})
+
+test('the dialog holds the focus, then gives it to the button once it can be pressed', async () => {
+  serve([chapter(1, true)], () => ({ status: 200, body: copied([1]) }))
+  const dialog = open()
+  expect(document.activeElement).toBe(dialog)
+  const button = within(dialog).getByRole('button', { name: text.copy })
+  await waitFor(() => {
+    expect(document.activeElement).toBe(button)
+  })
+})
+
+test('nothing changes and nothing closes while an export runs', async () => {
+  let finish: (value: { status: number; body: unknown }) => void = () => undefined
+  const calls = serve(
+    [chapter(1, true), chapter(2, true)],
+    () =>
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+  )
+  const dialog = open()
+  await within(dialog).findByText(text.summary(2, '10,000'))
+  fireEvent.click(within(dialog).getByRole('button', { name: text.copy }))
+  await waitFor(() => {
+    expect(box(dialog, '1화').matches(':disabled')).toBe(true)
+  })
+  expect(within(dialog).getByRole('radio', { name: text.formats.txt }).matches(':disabled')).toBe(
+    true,
+  )
+  expect(within(dialog).getByRole<HTMLButtonElement>('button', { name: text.copy }).disabled).toBe(
+    true,
+  )
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(onClose).not.toHaveBeenCalled()
+  finish({ status: 200, body: copied([1, 2]) })
+  expect(await within(dialog).findByText(text.copied(1, '15'))).toBeTruthy()
+  expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1)
 })
